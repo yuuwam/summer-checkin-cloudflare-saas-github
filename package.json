@@ -1,0 +1,16 @@
+{
+  "name": "summer-checkin-cloudflare-saas",
+  "version": "1.0.0",
+  "private": true,
+  "description": "2026 暑假宝典云协作版：Cloudflare Pages + Functions + D1",
+  "type": "module",
+  "scripts": {
+    "check": "node --check public/cloud-client.js && node --check functions/api/[[path]].js",
+    "test:api": "node scripts/smoke-test.mjs",
+    "dev": "wrangler pages dev public",
+    "deploy": "wrangler pages deploy public --project-name summer-checkin-cloudflare-saas"
+  },
+  "devDependencies": {
+    "wrangler": "^4.118.0"
+  }
+}

@@ -1,0 +1,11 @@
+name = "summer-checkin-cloudflare-saas"
+compatibility_date = "2026-08-01"
+pages_build_output_dir = "public"
+
+# D1 请在 Cloudflare Pages 后台绑定：
+# Settings → Bindings → D1 database → Variable name 填 DB。
+# 如使用 Wrangler CLI 部署，可在创建数据库后把以下三行取消注释并填入真实 database_id：
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "summer-checkin-db"
+# database_id = "替换为真实的 D1 database_id"
