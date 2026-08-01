@@ -7,3 +7,15 @@
 
 /api/*
   Cache-Control: no-store
+
+/index.html
+  Cache-Control: no-cache
+
+/cloud-client.js
+  Cache-Control: no-cache
+
+/cloud.css
+  Cache-Control: no-cache
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

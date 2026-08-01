@@ -1,6 +1,11 @@
 (() => {
-  const taskRouteMatch = window.location.pathname.match(/^\/task\/([^/]+)\/?$/);
-  const taskRouteId = taskRouteMatch ? decodeURIComponent(taskRouteMatch[1]) : "";
+  function taskIdFromPath(pathname = window.location.pathname) {
+    const match = pathname.match(/^\/task\/([^/]+)\/?$/);
+    return match ? decodeURIComponent(match[1]) : "";
+  }
+
+  let taskRouteId = taskIdFromPath();
+  const defaultDocumentTitle = document.title;
   const POLL_INTERVAL = 12000;
 
   let cloudReady = false;
@@ -302,6 +307,7 @@
     normalizeTaskOrder(state);
     undoStack = [];
     redoStack = [];
+    window.__cloudSessionReady = true;
     renderAll();
     cloudHydrating = false;
     cloudBaseState = syncedState();
@@ -434,13 +440,16 @@
   }
 
   function showTaskRoute() {
+    document.querySelector(".cloud-task-missing")?.remove();
     const task = state.tasks.find((item) => item.id === taskRouteId);
     document.body.classList.add("cloud-task-route");
     if (!task) {
+      originalCloseModal("detailModal");
       document.body.insertAdjacentHTML(
         "beforeend",
-        `<div class="cloud-task-missing"><h2>没有找到这个任务</h2><p>它可能已被其他成员删除。</p><a href="/">返回主页</a></div>`,
+        `<div class="cloud-task-missing"><h2>没有找到这个任务</h2><p>它可能已被其他成员删除。</p><a href="/" data-cloud-home>返回主页</a></div>`,
       );
+      document.querySelector("[data-cloud-home]").addEventListener("click", navigateHome);
       return;
     }
     originalOpenDetail(taskRouteId);
@@ -461,11 +470,12 @@
     const actions = document.createElement("div");
     actions.className = "cloud-detail-actions";
     actions.innerHTML = `
-      <a class="cloud-detail-back" href="/">← 返回每日任务</a>
+      <a class="cloud-detail-back" href="/" data-cloud-home>← 返回每日任务</a>
       <button type="button" data-detail-complete>${task.done ? "取消完成" : "✓ 标记完成"}</button>
       <button type="button" data-detail-delay ${task.fixed ? "disabled title=\"固定课程保持原日期\"" : ""}>Delay +1 天</button>
     `;
     scroll.prepend(actions);
+    actions.querySelector("[data-cloud-home]").addEventListener("click", navigateHome);
     actions.querySelector("[data-detail-complete]").addEventListener("click", () => {
       toggleTask(task.id);
       originalOpenDetail(task.id);
@@ -575,6 +585,7 @@
       await api("auth/logout", { method: "POST" });
     } finally {
       cloudReady = false;
+      window.__cloudSessionReady = false;
       clearInterval(cloudPollTimer);
       document.getElementById("cloudBar").hidden = true;
       showAuth("login", "已安全退出");
@@ -601,19 +612,43 @@
   celebrate = function cloudCelebrationDisabled() {};
   celebrated = true;
 
+  function resetTaskRouteView() {
+    document.querySelector(".cloud-task-missing")?.remove();
+    document.body.classList.remove("cloud-task-route");
+    const modal = document.getElementById("detailModal");
+    modal.classList.remove("cloud-detail-page");
+    modal.querySelector(".cloud-detail-actions")?.remove();
+    const close = modal.querySelector(".close");
+    close.textContent = "×";
+    close.setAttribute("aria-label", "关闭");
+    close.title = "关闭";
+    originalCloseModal("detailModal");
+    document.title = defaultDocumentTitle;
+    if (cloudReady) renderProgress();
+  }
+
+  function navigateTask(id, { replace = false } = {}) {
+    taskRouteId = id;
+    const url = `/task/${encodeURIComponent(id)}`;
+    history[replace ? "replaceState" : "pushState"]({ taskId: id }, "", url);
+    document.getElementById("petVideo")?.pause();
+    showTaskRoute();
+  }
+
+  function navigateHome(event, { replace = true } = {}) {
+    if (event) event.preventDefault();
+    taskRouteId = "";
+    history[replace ? "replaceState" : "pushState"]({}, "", "/");
+    resetTaskRouteView();
+  }
+
   openDetail = function cloudOpenDetail(id) {
-    if (taskRouteId) {
-      originalOpenDetail(id);
-      const task = state.tasks.find((item) => item.id === id);
-      if (task) enhanceDetailActions(task);
-      return;
-    }
-    window.location.href = `/task/${encodeURIComponent(id)}`;
+    navigateTask(id);
   };
 
   closeModal = function cloudCloseModal(id) {
     if (id === "detailModal" && taskRouteId) {
-      window.location.href = "/";
+      navigateHome();
       return;
     }
     originalCloseModal(id);
@@ -637,7 +672,6 @@
 
   async function initCloud() {
     document.getElementById("cloudRetry").hidden = true;
-    showAuth("login", "正在连接云端…");
     try {
       const data = await api("bootstrap");
       await receiveBootstrap(data);
@@ -657,6 +691,15 @@
   installShell();
   document.getElementById("celebrationOverlay").remove();
   initCloud();
+  window.addEventListener("popstate", () => {
+    const routeId = taskIdFromPath();
+    taskRouteId = routeId;
+    if (routeId) {
+      if (cloudReady) showTaskRoute();
+    } else {
+      resetTaskRouteView();
+    }
+  });
   window.addEventListener("online", pollCloud);
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) pollCloud();

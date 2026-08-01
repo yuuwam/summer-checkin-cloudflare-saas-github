@@ -5,7 +5,9 @@
   "description": "2026 暑假宝典云协作版：Cloudflare Pages + Functions + D1",
   "type": "module",
   "scripts": {
+    "build": "npm run check && node scripts/static-check.mjs",
     "check": "node --check public/cloud-client.js && node --check functions/api/[[path]].js",
+    "test:ui": "node scripts/static-check.mjs",
     "test:api": "node scripts/smoke-test.mjs",
     "dev": "wrangler pages dev public",
     "deploy": "wrangler pages deploy public --project-name summer-checkin-cloudflare-saas"

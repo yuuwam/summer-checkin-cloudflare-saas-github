@@ -13,15 +13,20 @@
 - 同时修改时进行三方合并，避免直接覆盖另一位成员的内容
 - 最近协作动态与成员列表
 - 独立任务详情地址：`/task/任务ID`
+- 主页与任务详情采用站内切换，恢复登录会话时不再闪现登录页面
+- 默认使用浅色模式；用户仍可手动切换并保存深色偏好
 - 任务详情内包含“标记完成”和“Delay +1 天”
 - 去掉烟花和完成庆祝浮层
+- 84 张图片与 4 段宠物视频已拆成独立缓存资源，首页约 464 KB
 - PBKDF2-SHA256 密码哈希使用 100000 次迭代，适配 Cloudflare Workers 限制
 
 ## 项目结构
 
 ```text
 public/                     网页和静态资源
-  index.html                完整暑假宝典主页面
+  index.html                暑假宝典主页面（不再内嵌大体积媒体）
+  assets/pages/             84 张按需加载的 WebP 图片
+  assets/pets/              4 段 Fast Start 宠物视频
   cloud-client.js           登录、工作区、同步和独立详情页
   cloud.css                 云协作界面样式
   _redirects                独立任务详情路由
@@ -68,7 +73,7 @@ git push -u origin main
 | --- | --- |
 | Production branch | `main` |
 | Framework preset | `None` |
-| Build command | 留空 |
+| Build command | `npm run build`（也可留空） |
 | Build output directory | `public` |
 | Root directory | `/` 或留空 |
 
@@ -113,4 +118,4 @@ https://你的域名/api/health
 - 云端单个工作区数据上限设置为 5 MB。任务图片会进入同步数据，请避免上传大量超大图片。
 - 本版本是约 12 秒的近实时同步，不是毫秒级共同编辑。两人同时操作时会自动合并，并在页面顶部显示同步状态。
 - 固定课程保持原日期，因此详情页会显示 Delay +1 天按钮，但按钮为禁用状态。
-- Cloudflare Pages 单个静态文件限制高于当前 `index.html` 大小；GitHub 单文件 100 MB 限制也高于当前文件大小，可直接上传。
+- `index.html` 已从约 16.7 MB 降至约 464 KB；请连同 `public/assets` 一起上传，不能只上传 HTML。
